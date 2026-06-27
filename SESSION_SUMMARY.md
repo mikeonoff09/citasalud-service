@@ -27,7 +27,7 @@ graph TD
     end
 
     subgraph "Application"
-        D[ConsultarDisponibilidadUseCase\n«interface»]
+        D["ConsultarDisponibilidadUseCase<br/>interface"]
         E[ConsultarDisponibilidadInteractor]
     end
 
@@ -35,7 +35,7 @@ graph TD
         F[FranjaHoraria]
         G[Disponibilidad]
         H[EstadoFranja]
-        I[FranjaHorariaRepository\n«interface»]
+        I["FranjaHorariaRepository<br/>interface"]
     end
 
     subgraph "Adapter OUT (Persistence)"
@@ -46,7 +46,7 @@ graph TD
     end
 
     subgraph "Infrastructure"
-        N[BeanConfig\n@Configuration]
+        N["BeanConfig<br/>@Configuration"]
     end
 
     A --> D
@@ -197,18 +197,18 @@ graph BT
 graph LR
     subgraph "Spring Boot 3.x (original plan)"
         A1[Flyway autoconfigure]
-        A2[@DataJpaTest]
+        A2["@DataJpaTest"]
         A3[TestRestTemplate]
         A4[DefaultResponseErrorHandler subclass]
         A5[Jackson 2.x property names]
     end
 
     subgraph "Spring Boot 4.1.0 (actual)"
-        B1[spring.sql.init + schema.sql + data.sql]
-        B2[@SpringBootTest @Transactional]
+        B1["spring.sql.init + schema.sql + data.sql"]
+        B2["@SpringBootTest @Transactional"]
         B3[RestTemplate + NoOpResponseErrorHandler]
         B4[NoOpResponseErrorHandler new class]
-        B5[Jackson 3.x — remove write-dates-as-timestamps]
+        B5["Jackson 3.x - remove write-dates-as-timestamps"]
     end
 
     A1 -->|removed| B1
