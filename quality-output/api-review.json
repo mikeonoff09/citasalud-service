@@ -1,0 +1,101 @@
+{
+  "proyecto": "citasalud-service",
+  "revision": "api-review",
+  "fecha": "2026-06-27",
+  "contrato": "src/main/resources/openapi/disponibilidad-api.yaml",
+  "version_contrato": "1.0.0",
+
+  "diseno": {
+    "veredicto": "ACEPTABLE",
+    "hallazgos": [
+      {
+        "severidad": "ok",
+        "area": "recursos",
+        "detalle": "Recurso '/disponibilidad' es un sustantivo plural implícito (consulta de disponibilidad). Verbo HTTP GET correcto para lectura sin side-effects.",
+        "ubicacion": "disponibilidad-api.yaml:22-23"
+      },
+      {
+        "severidad": "ok",
+        "area": "codigos-estado",
+        "detalle": "Respuestas 200, 400 y 500 documentadas. 400 usa application/problem+json (RFC 7807). Coherente con la implementación en GlobalExceptionHandler.",
+        "ubicacion": "disponibilidad-api.yaml:54-106"
+      },
+      {
+        "severidad": "ok",
+        "area": "versionado",
+        "detalle": "Versionado por path (/api/v1) configurado en application.yaml:3 y consistente con el server URL del contrato.",
+        "ubicacion": "application.yaml:3, disponibilidad-api.yaml:14"
+      },
+      {
+        "severidad": "info",
+        "area": "paginacion",
+        "detalle": "No hay paginación en GET /disponibilidad. Aceptable para un rango acotado (7 días por defecto), pero si el dominio crece a multi-médico o rangos largos, se necesitará offset/limit o cursor.",
+        "ubicacion": "disponibilidad-api.yaml:22-52"
+      },
+      {
+        "severidad": "info",
+        "area": "consistencia-errores",
+        "detalle": "El ProblemDetail del 400 por rango inválido usa type 'invalid-parameters' en el handler (GlobalExceptionHandler.java:18), pero el ejemplo del contrato muestra 'invalid-date-range' (disponibilidad-api.yaml:96). Inconsistencia menor entre contrato y código.",
+        "ubicacion": "GlobalExceptionHandler.java:18 vs disponibilidad-api.yaml:96"
+      },
+      {
+        "severidad": "info",
+        "area": "content-type-negociacion",
+        "detalle": "El handler GlobalExceptionHandler no fuerza Content-Type 'application/problem+json' en las respuestas ProblemDetail. Spring Boot 3+ lo hace automáticamente solo si la negociación de contenido está correcta. Verificar en test de integración.",
+        "ubicacion": "GlobalExceptionHandler.java:14-38"
+      }
+    ]
+  },
+
+  "seguridad": {
+    "veredicto": "ACEPTABLE CON OBSERVACIONES",
+    "hallazgos": [
+      {
+        "severidad": "ok",
+        "area": "autenticacion-endpoint-principal",
+        "detalle": "GET /api/v1/disponibilidad es público por diseño (spec.md FR-002: 'sin requerir autenticación ni datos personales'). No requiere protección.",
+        "ubicacion": "spec.md:63-64, DisponibilidadController.java:12"
+      },
+      {
+        "severidad": "high",
+        "area": "h2-console-expuesta",
+        "detalle": "La consola H2 está habilitada (spring.h2.console.enabled=true) en el perfil por defecto, accesible en /api/v1/h2-console sin autenticación. Permite acceso directo a la base de datos. Debe restringirse a perfil 'dev' o deshabilitarse en producción.",
+        "ubicacion": "application.yaml:16-18"
+      },
+      {
+        "severidad": "info",
+        "area": "sin-spring-security",
+        "detalle": "No existe dependencia spring-boot-starter-security. Aceptable para MVP con un solo endpoint público, pero impide aplicar headers de seguridad (CORS, CSP, X-Frame-Options) y proteger la consola H2.",
+        "ubicacion": "build.gradle (dependencias)"
+      },
+      {
+        "severidad": "ok",
+        "area": "secretos",
+        "detalle": "0 secretos hardcoded detectados. Password de H2 vacío es estándar para BD en memoria de desarrollo.",
+        "ubicacion": "application.yaml:13"
+      },
+      {
+        "severidad": "info",
+        "area": "semgrep",
+        "detalle": "El servidor MCP de Semgrep no estuvo disponible en esta sesión. El escaneo automatizado de vulnerabilidades críticas queda pendiente para el gate completo (quality verify).",
+        "ubicacion": "N/A"
+      }
+    ]
+  },
+
+  "compatibilidad": {
+    "veredicto": "NO APLICA",
+    "detalle": "Primera versión del contrato (v1.0.0). Solo existe un commit con el spec. No hay versión anterior contra la cual evaluar cambios que rompan compatibilidad.",
+    "hallazgos": []
+  },
+
+  "resumen": {
+    "total_hallazgos": 8,
+    "criticos": 0,
+    "high": 1,
+    "info": 4,
+    "ok": 4,
+    "bloquea_gate": false,
+    "nota": "El diseño de API es sólido: recurso bien nombrado, verbo correcto, versionado por path, errores RFC 7807. El hallazgo high (H2 console expuesta) no bloquea el gate por sí solo pero debe triagearse. La inconsistencia en el 'type' URI del ProblemDetail entre contrato y código merece corrección."
+  }
+}
