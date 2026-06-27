@@ -1,0 +1,198 @@
+openapi: 3.0.3
+
+info:
+  title: CitaSalud – Disponibilidad API
+  description: >
+    Expone las franjas horarias disponibles del médico para que los pacientes
+    puedan consultarlas sin necesidad de autenticarse.
+  version: 1.0.0
+  contact:
+    name: CitaSalud Service
+    email: dev@mikels.com
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development
+
+tags:
+  - name: disponibilidad
+    description: Consulta de franjas horarias disponibles
+
+paths:
+  /disponibilidad:
+    get:
+      tags:
+        - disponibilidad
+      summary: Consultar disponibilidad de turnos
+      description: >
+        Devuelve las franjas horarias del médico dentro del rango de fechas
+        solicitado. No requiere autenticación. Por defecto devuelve los
+        próximos 7 días desde hoy.
+      operationId: consultarDisponibilidad
+      parameters:
+        - name: fechaDesde
+          in: query
+          required: false
+          description: >
+            Fecha de inicio del rango (ISO 8601 `YYYY-MM-DD`). Por defecto
+            es la fecha actual del servidor.
+          schema:
+            type: string
+            format: date
+            example: "2026-06-27"
+        - name: fechaHasta
+          in: query
+          required: false
+          description: >
+            Fecha de fin del rango (ISO 8601 `YYYY-MM-DD`). Por defecto es
+            `fechaDesde` + 7 días.
+          schema:
+            type: string
+            format: date
+            example: "2026-07-04"
+      responses:
+        "200":
+          description: >
+            Consulta exitosa. Si no hay franjas en el rango, `franjas` es
+            una lista vacía y `mensaje` explica la situación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisponibilidadResponse'
+              examples:
+                con_franjas:
+                  summary: Con franjas disponibles
+                  value:
+                    fechaDesde: "2026-06-27"
+                    fechaHasta: "2026-07-04"
+                    franjas:
+                      - id: "550e8400-e29b-41d4-a716-446655440000"
+                        fecha: "2026-06-27"
+                        horaInicio: "09:00"
+                        horaFin: "09:30"
+                        estado: "DISPONIBLE"
+                      - id: "550e8400-e29b-41d4-a716-446655440001"
+                        fecha: "2026-06-27"
+                        horaInicio: "09:30"
+                        horaFin: "10:00"
+                        estado: "OCUPADA"
+                    mensaje: null
+                sin_franjas:
+                  summary: Sin franjas disponibles
+                  value:
+                    fechaDesde: "2026-06-27"
+                    fechaHasta: "2026-07-04"
+                    franjas: []
+                    mensaje: >
+                      No hay turnos disponibles en el rango solicitado.
+                      Por favor amplíe el rango de fechas.
+        "400":
+          description: Parámetros de fecha inválidos.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "https://citasalud.mikels.com/errors/invalid-date-range"
+                title: "Rango de fechas inválido"
+                status: 400
+                detail: "fechaHasta debe ser posterior o igual a fechaDesde."
+                instance: "/api/v1/disponibilidad"
+        "500":
+          description: Error interno del servidor.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
+components:
+  schemas:
+
+    EstadoFranja:
+      type: string
+      enum:
+        - DISPONIBLE
+        - OCUPADA
+      description: Estado de una franja horaria.
+
+    FranjaHorariaDto:
+      type: object
+      required:
+        - id
+        - fecha
+        - horaInicio
+        - horaFin
+        - estado
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador único de la franja.
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        fecha:
+          type: string
+          format: date
+          description: Fecha de la franja (ISO 8601).
+          example: "2026-06-27"
+        horaInicio:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: Hora de inicio en formato HH:mm.
+          example: "09:00"
+        horaFin:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: Hora de fin en formato HH:mm.
+          example: "09:30"
+        estado:
+          $ref: '#/components/schemas/EstadoFranja'
+
+    DisponibilidadResponse:
+      type: object
+      required:
+        - fechaDesde
+        - fechaHasta
+        - franjas
+      properties:
+        fechaDesde:
+          type: string
+          format: date
+          description: Inicio del rango consultado.
+          example: "2026-06-27"
+        fechaHasta:
+          type: string
+          format: date
+          description: Fin del rango consultado.
+          example: "2026-07-04"
+        franjas:
+          type: array
+          items:
+            $ref: '#/components/schemas/FranjaHorariaDto'
+          description: >
+            Lista de franjas horarias en el rango. Vacía si no hay turnos.
+        mensaje:
+          type: string
+          nullable: true
+          description: >
+            Mensaje informativo. Presente (non-null) sólo cuando `franjas`
+            está vacío.
+          example: >
+            No hay turnos disponibles en el rango solicitado.
+            Por favor amplíe el rango de fechas.
+
+    ProblemDetail:
+      type: object
+      description: RFC 7807 Problem Details
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
